@@ -14,9 +14,31 @@ services:
       - "3002:3000"
 
   app3:
-      build: .
-      environment:
-        - APP_NAME=APP3
-      ports:
-        - "3003:3000"
+    build: .
+    environment:
+      - APP_NAME=APP3
+    ports:
+      - "3003:3000"
 
+  # This is our "traffic police" service. Its job is to receive all requests
+  # and decide which Node app (app1, app2, app3) should handle them.
+  nginx:
+    # Use the official nginx image from Docker Hub (alpine = small/lightweight version)
+    image: nginx:alpine
+
+    ports:
+      # "When someone knocks on door 8080 of my Windows PC,
+      #  forward that knock to door 8080 inside the nginx container"
+      - "8080:8080"
+
+    volumes:
+      # "Take my nginx.config file from this folder and put it inside
+      #  the container at this exact location so nginx uses MY rules, not the default ones"
+      - ./nginx.config:/etc/nginx/nginx.conf
+
+    depends_on:
+      # "Don't start the traffic police until all 3 Node apps are ready.
+      #  There's no point directing traffic if the shops aren't open yet!"
+      - app1
+      - app2
+      - app3
